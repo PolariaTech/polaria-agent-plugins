@@ -1,0 +1,13 @@
+{
+  "name": "leer-logs",
+  "displayName": "Leer Logs (Polaria)",
+  "version": "1.0.0",
+  "description": "Pide los logs de un servicio de Polaria y el asistente los lee. Solo lectura de logs: trae el conector MCP de AWS (inicio de sesion en el navegador con el rol leer-logs) y la skill que lo usa.",
+  "author": {
+    "name": "Polaria Tech",
+    "url": "https://polaria.tech"
+  },
+  "homepage": "https://github.com/PolariaTech/polaria-agent-plugins",
+  "keywords": ["logs", "aws", "cloudwatch", "operacion", "polaria"],
+  "defaultEnabled": false
+}

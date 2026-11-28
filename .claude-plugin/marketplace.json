@@ -6,7 +6,7 @@
     "url": "https://polaria.tech"
   },
   "description": "Plugins internos de Polaria para Claude Code: auditoria tecnica, protocolos y herramientas de agentes reutilizables entre repos.",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "metadata": {
     "pluginRoot": "./plugins"
   },
@@ -89,6 +89,16 @@
       "version": "1.7.0",
       "author": { "name": "Polaria Tech" },
       "keywords": ["paralelo", "rama", "merge", "reclamos", "claim", "polaria"],
+      "defaultEnabled": false
+    },
+    {
+      "name": "leer-logs",
+      "displayName": "Leer Logs (Polaria)",
+      "source": "leer-logs",
+      "description": "Pide los logs de un servicio de Polaria y el asistente los lee. Solo lectura de logs mediante el MCP de AWS (inicio de sesion en el navegador con el rol leer-logs).",
+      "version": "1.0.0",
+      "author": { "name": "Polaria Tech" },
+      "keywords": ["logs", "aws", "cloudwatch", "operacion", "polaria"],
       "defaultEnabled": false
     }
   ]
