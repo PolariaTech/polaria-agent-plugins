@@ -97,8 +97,8 @@ test('criterio 5: una regla de convenciones de ESLint cuenta como criterio 5', (
   assert.strictEqual(estadoDe(evaluarVeredicto(entrada({ verificaciones: verificaciones({ ESLINT: { estado: 'FAIL' }, LINT: { estado: 'FAIL' }, mensajesEslint }) })), 5), 'FAIL');
 });
 
-test('criterio 6: la suite en rojo, código sin ningún archivo de prueba y un Bug sin test nuevo son FAIL', () => {
-  assert.strictEqual(estadoDe(evaluarVeredicto(entrada({ verificaciones: verificaciones({ PRUEBAS: { estado: 'FAIL', salida: 'fail 1' } }) })), 6), 'FAIL');
+test('criterio 6: la suite en rojo ya no es FAIL (CI); código sin archivo de prueba y un Bug sin test nuevo sí lo son', () => {
+  assert.strictEqual(estadoDe(evaluarVeredicto(entrada({ verificaciones: verificaciones({ PRUEBAS: { estado: 'FAIL', salida: 'fail 1' } }) })), 6), 'PASS');
   assert.strictEqual(estadoDe(evaluarVeredicto(entrada({ archivos: [CODIGO] })), 6), 'FAIL');
   const bugSinTest = evaluarVeredicto(entrada({ tipo: 'Bug', archivos: [CODIGO, { ruta: 'src/precio.test.ts', lineasNuevas: [{ linea: 1, texto: '// ajuste menor' }] }] }));
   assert.strictEqual(estadoDe(bugSinTest, 6), 'FAIL');
@@ -109,15 +109,15 @@ test('criterio 6: un Bug con un test nuevo pasa y una clasificación sin código
   assert.strictEqual(estadoDe(evaluarVeredicto(entrada({ clasificacion: 'SIN_CODIGO_PROPIO', archivos: [{ ruta: 'README.md', lineasNuevas: [] }] })), 6), 'N/A');
 });
 
-test('criterio 6: sin comando de pruebas no hay salida real y es FAIL', () => {
-  assert.strictEqual(estadoDe(evaluarVeredicto(entrada({ verificaciones: verificaciones({ PRUEBAS: { estado: 'NO_DETERMINADO', salida: 'sin comando' } }) })), 6), 'FAIL');
+test('criterio 6: sin suite local (NO_DETERMINADO) no es FAIL: la ejecución la valida el CI', () => {
+  assert.strictEqual(estadoDe(evaluarVeredicto(entrada({ verificaciones: verificaciones({ PRUEBAS: { estado: 'NO_DETERMINADO', salida: 'sin comando' } }) })), 6), 'PASS');
 });
 
-test('criterio 8: build en error o árbol modificado es FAIL; build en verde es PASS; sin build es N/A', () => {
-  assert.strictEqual(estadoDe(evaluarVeredicto(entrada({ verificaciones: verificaciones({ BUILD: { estado: 'FAIL', salida: 'Type error' } }) })), 8), 'FAIL');
-  assert.strictEqual(estadoDe(evaluarVeredicto(entrada({ verificaciones: verificaciones({ ARBOL: { estado: 'FAIL', salida: 'M dist/x.js' } }) })), 8), 'FAIL');
-  assert.strictEqual(estadoDe(evaluarVeredicto(entrada()), 8), 'PASS');
-  assert.strictEqual(estadoDe(evaluarVeredicto(entrada({ verificaciones: verificaciones({ BUILD: { estado: 'NO_APLICA', salida: '' } }) })), 8), 'N/A');
+test('criterio 8: siempre N/A (lo valida el CI), aunque BUILD o ARBOL vengan en FAIL', () => {
+  assert.strictEqual(estadoDe(evaluarVeredicto(entrada({ verificaciones: verificaciones({ BUILD: { estado: 'FAIL', salida: 'Type error' } }) })), 8), 'N/A');
+  assert.strictEqual(estadoDe(evaluarVeredicto(entrada({ verificaciones: verificaciones({ ARBOL: { estado: 'FAIL', salida: 'M dist/x.js' } }) })), 8), 'N/A');
+  assert.strictEqual(estadoDe(evaluarVeredicto(entrada()), 8), 'N/A');
+  assert.match(evaluarVeredicto(entrada()).filas.find((f) => f.numero === 8).evidencia, /CI/);
 });
 
 test('criterio 9: un hallazgo de medir-tamano o una regla de tamaño de ESLint es FAIL; sin ellos es PASS; sin código propio es N/A', () => {
@@ -134,12 +134,12 @@ test('criterio 9: una advertencia de archivo heredado no es FAIL y sale en las a
   assert.ok(resultado.advertencias.some((linea) => linea.includes('src/viejo.ts')));
 });
 
-test('criterio 10: un error de lint o una vulnerabilidad nueva es FAIL; todo en verde es PASS; sin lint ni audit es N/A', () => {
+test('criterio 10: siempre N/A (lo valida el CI), aunque LINT o AUDIT vengan en FAIL', () => {
   const mensajesEslint = [{ ruta: 'src/precio.ts', ruleId: 'no-undef', line: 2, message: 'x no está definida', severity: 2 }];
-  assert.strictEqual(estadoDe(evaluarVeredicto(entrada({ verificaciones: verificaciones({ LINT: { estado: 'FAIL' }, mensajesEslint }) })), 10), 'FAIL');
-  assert.strictEqual(estadoDe(evaluarVeredicto(entrada({ verificaciones: verificaciones({ AUDIT: { estado: 'FAIL', salida: 'NUEVAS: lodash (high)' } }) })), 10), 'FAIL');
-  assert.strictEqual(estadoDe(evaluarVeredicto(entrada({ verificaciones: verificaciones({ LINT: { estado: 'OK' }, AUDIT: { estado: 'OK' } }) })), 10), 'PASS');
-  assert.strictEqual(estadoDe(evaluarVeredicto(entrada()), 10), 'N/A');
+  assert.strictEqual(estadoDe(evaluarVeredicto(entrada({ verificaciones: verificaciones({ LINT: { estado: 'FAIL' }, mensajesEslint }) })), 10), 'N/A');
+  assert.strictEqual(estadoDe(evaluarVeredicto(entrada({ verificaciones: verificaciones({ AUDIT: { estado: 'FAIL', salida: 'NUEVAS: lodash (high)' } }) })), 10), 'N/A');
+  assert.strictEqual(estadoDe(evaluarVeredicto(entrada({ verificaciones: verificaciones({ LINT: { estado: 'OK' }, AUDIT: { estado: 'OK' } }) })), 10), 'N/A');
+  assert.match(evaluarVeredicto(entrada()).filas.find((f) => f.numero === 10).evidencia, /CI/);
 });
 
 test('criterio 11: más de 3 tickets es FAIL; hasta 3 es PASS; ninguno es N/A', () => {
@@ -154,11 +154,11 @@ test('criterio 12: mientras no exista el detector de datos reales (POL-490) sale
   assert.match(fila.evidencia, /POL-490/);
 });
 
-test('un lint con solo errores de otras reglas (criterios 1, 4, 5, 9) no hace FAIL el criterio 10', () => {
+test('un lint con solo errores de otras reglas (criterios 1, 4, 5, 9) sigue fallando esos criterios; el 10 queda N/A por CI', () => {
   const mensajesEslint = [{ ruta: 'src/precio.ts', ruleId: 'no-console', line: 2, message: 'sin console', severity: 2 }];
   const resultado = evaluarVeredicto(entrada({ verificaciones: verificaciones({ LINT: { estado: 'FAIL' }, ESLINT: { estado: 'FAIL' }, mensajesEslint }) }));
   assert.strictEqual(estadoDe(resultado, 4), 'FAIL');
-  assert.strictEqual(estadoDe(resultado, 10), 'PASS');
+  assert.strictEqual(estadoDe(resultado, 10), 'N/A');
 });
 
 test('criterioDeRegla manda cada regla de ESLint a su criterio', () => {
@@ -231,14 +231,15 @@ test('CA7: la misma entrada dos veces da exactamente el mismo reporte', () => {
   assert.strictEqual(evaluarVeredicto(datos).texto, evaluarVeredicto(datos).texto);
 });
 
-test('R8: el ejemplo 1 del revisor (secreto, debug, Bug sin test, build roto) da FAIL en 3, 4, 6 y 8 y RECHAZADO', () => {
+test('R8: el ejemplo 1 del revisor (secreto, debug, Bug sin test) da FAIL en 3, 4 y 6; el build roto ya no cuenta (CI) y RECHAZADO', () => {
   const resultado = evaluarVeredicto(entrada({
     tipo: 'Bug',
     archivos: [{ ruta: 'services/user.ts', lineasNuevas: [{ linea: 11, texto: `const token = "${LLAVE_AWS}";` }, { linea: 12, texto: LINEA_DEBUG }] }],
     verificaciones: verificaciones({ BUILD: { estado: 'FAIL', salida: 'Type error: Property comprador no existe' } }),
   }));
   const fallan = resultado.filas.filter((fila) => fila.estado === 'FAIL').map((fila) => fila.numero);
-  assert.deepStrictEqual(fallan, [3, 4, 6, 8]);
+  assert.deepStrictEqual(fallan, [3, 4, 6]);
+  assert.strictEqual(estadoDe(resultado, 8), 'N/A');
   assert.strictEqual(resultado.veredicto, 'RECHAZADO');
 });
 
