@@ -15,7 +15,7 @@ const PATRONES_DE_SECRETO = [
   { tipo: 'clave privada', patron: /-----BEGIN (RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY( BLOCK)?-----/ },
   { tipo: 'JWT', patron: /\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/ },
 ];
-// Asignación de un literal a un nombre que suena a credencial: password = "abc12345".
+// Asignación de un texto fijo de 8 o más caracteres a un nombre que suena a credencial (clave, token, secreto…).
 const ASIGNACION_DE_SECRETO =
   /\b[\w.-]*(password|passwd|pwd|secret|api[_-]?key|access[_-]?key|auth[_-]?token|token)\w*["']?\s*[:=]\s*(["'`])([^"'`\s]{8,})\2/i;
 
@@ -23,7 +23,7 @@ const PATRONES_DE_DEBUG = [
   { tipo: 'console.log/debug/trace', patron: /\bconsole\.(log|debug|trace)\s*\(/ },
   { tipo: 'debugger', patron: /^\s*debugger\s*;?\s*$/ },
   { tipo: 'print de depuración', patron: /^\s*print\s*\(/, soloEn: new Set(['.py']) },
-  { tipo: 'TODO de borrar', patron: /\b(TODO|FIXME|XXX)\b[^\n]{0,20}\b(borrar|eliminar|quitar|remove|delete)\b/i },
+  { tipo: 'nota pendiente de borrar', patron: /\b(TODO|FIXME|XXX)\b[^\n]{0,20}\b(borrar|eliminar|quitar|remove|delete)\b/i },
 ];
 
 // `lineas` es un arreglo de textos; el número de línea que devuelve es el índice + 1.
