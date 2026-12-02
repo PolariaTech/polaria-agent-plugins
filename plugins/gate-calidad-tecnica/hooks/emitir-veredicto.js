@@ -1,16 +1,18 @@
 #!/usr/bin/env node
 // Emite el veredicto del Gate de Calidad Técnica con código, sin llamar a ninguna IA (POL-494).
-// Los criterios 1, 3, 4, 5, 6, 8, 9, 10, 11 y 12 los decide este script; la IA solo evalúa los criterios 2 y 7 y solo
-// si el diff los activa. Lo ejecuta la skill gate-calidad-tecnica-pre-merge-polaria en su Paso 1, desde la raíz del repo:
+// Los criterios 1, 3, 4, 5, 6 (mecánico), 9, 11 y 12 los decide este script; 8 y 10 salen N/A (los valida el CI);
+// la IA solo evalúa los criterios 2 y 7 y solo si el diff los activa. Lo ejecuta la skill
+// gate-calidad-tecnica-pre-merge-polaria en su Paso 1, desde la raíz del repo:
 //   node "<raíz del plugin>/hooks/emitir-veredicto.js" <rama principal> [--tipo Bug|Feature|Improvement] [--sin-ia]
-//        [--pruebas "<comando>"] [--build "<comando>" | --sin-build] [--minutos-maximo N]
+//        [--minutos-maximo N]
 //   ... | node "<raíz del plugin>/hooks/emitir-veredicto.js" <rama principal> --ia   (reporte del revisor por stdin)
+// Los flags --pruebas / --build / --sin-build se aceptan por compatibilidad pero se ignoran (suite y build = CI).
 // Primera llamada: imprime la tabla con los criterios de código, `IA_ACTIVADOS: 2,7` (o `ninguno`) y el veredicto.
 // Si el veredicto es PENDIENTE_IA, la skill despacha el revisor con esos criterios y vuelve a llamar con --ia.
 // Con --sin-ia (o si la IA no está disponible) un criterio de IA activo sale NO EVALUADO y el veredicto nunca es
 // APROBADO. La misma entrada da siempre el mismo reporte.
-// Solo lee: corre los mismos comandos de solo lectura de correr-verificaciones.js (el build puede escribir en carpetas
-// ignoradas por git) y nunca edita archivos del proyecto. Termina con código 0 aunque haya FAIL; 1 solo si faltan argumentos.
+// Solo lee: corre ESLint/Prettier/tickets vía correr-verificaciones.js y nunca edita archivos del proyecto.
+// Termina con código 0 aunque haya FAIL; 1 solo si faltan argumentos.
 
 const { execFileSync } = require('child_process');
 const fs = require('fs');
@@ -215,13 +217,13 @@ function leerStdin() {
 async function main() {
   const opciones = leerArgumentos(process.argv.slice(2));
   if (!opciones.principal) {
-    process.stderr.write('Uso: emitir-veredicto.js <rama principal> [--tipo Bug|Feature|Improvement] [--sin-ia | --ia] [--pruebas "<comando>"] [--build "<comando>" | --sin-build]\n');
+    process.stderr.write('Uso: emitir-veredicto.js <rama principal> [--tipo Bug|Feature|Improvement] [--sin-ia | --ia] [--minutos-maximo N]\n');
     process.exit(1);
   }
   const raiz = process.cwd();
   const archivoDeDatos = rutaDeLosDatos(raiz);
 
-  // Segunda llamada (--ia): reutiliza los datos de la primera para no volver a correr pruebas, build y lint.
+  // Segunda llamada (--ia): reutiliza los datos de la primera para no volver a correr ESLint/Prettier.
   let datos = opciones.ia ? leerDatosGuardados(archivoDeDatos) : null;
   if (!datos) {
     datos = await reunirDatos(opciones, raiz);
@@ -245,9 +247,6 @@ async function reunirDatos(opciones, raiz) {
   const rutas = git(['diff', '--name-only', '--no-renames', '-z', `${opciones.principal}...HEAD`], raiz).split('\0').filter(Boolean);
   const verificaciones = normalizarVerificaciones(await ejecutarVerificaciones({
     principal: opciones.principal,
-    pruebas: opciones.pruebas,
-    build: opciones.build,
-    sinBuild: opciones.sinBuild,
     minutosMaximo: opciones.minutosMaximo || undefined,
     raiz,
     formatoJson: true,

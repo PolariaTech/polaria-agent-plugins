@@ -1,22 +1,24 @@
 #!/usr/bin/env node
-// Corre las verificaciones ejecutables del gate (pruebas, build de despliegue y ESLint del criterio 9): pruebas y
-// ESLint a la vez y el build después, para que un build que escribe en el proyecto no pise a las pruebas. Entrega
-// un solo bloque de texto para pegar en <contexto> del revisor. Lo ejecuta la skill
-// gate-calidad-tecnica-pre-merge-polaria en su Paso 1, desde la raíz del repo:
-//   node "<raíz del plugin>/hooks/correr-verificaciones.js" <rama principal> [--pruebas "<comando>"] [--build "<comando>" | --sin-build] [--minutos-maximo N]
-// Sin LLM: el tiempo total es lo que tarden juntas las pruebas y ESLint (la más lenta) más el build, y nunca
-// supera la SUMA de las tres en secuencia.
-// Es de solo lectura sobre el proyecto: solo ejecuta los comandos del propio repo (el build puede escribir en
-// carpetas ignoradas por git, como .next/ o dist/) y nunca corre eslint con --fix, --suppress-all ni --prune-suppressions.
+// Corre las verificaciones ejecutables del gate que el CI no cubre: ESLint (criterios 1, 4, 5 y 9), Prettier
+// (criterio 5) y el conteo de tickets (criterio 11). Suite, build y npm audit los valida el CI del repo: aquí salen
+// NO_APLICA. Lo ejecuta la skill gate-calidad-tecnica-pre-merge-polaria en su Paso 1, desde la raíz del repo:
+//   node "<raíz del plugin>/hooks/correr-verificaciones.js" <rama principal> [--minutos-maximo N]
+// Los flags --pruebas / --build / --sin-build se aceptan por compatibilidad pero se ignoran.
+// Es de solo lectura sobre el proyecto y nunca corre eslint con --fix, --suppress-all ni --prune-suppressions.
 // Salida: texto. Un bloque "--- <NOMBRE>: <ESTADO>" por verificación (OK, FAIL, TIMEOUT, NO_DETERMINADO o NO_APLICA),
 // seguido del final de su salida. El script termina con código 0 aunque una verificación falle: el resultado es dato
-// para el revisor, no una decisión. Código 1 solo si faltan argumentos.
+// para el veredicto, no una decisión. Código 1 solo si faltan argumentos.
 
 const { spawn, spawnSync, execFileSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
-const { ticketsDeLaRama, resultadoDeTickets, resultadoDeAudit } = require('./lint-audit-tickets');
+const { ticketsDeLaRama, resultadoDeTickets } = require('./lint-audit-tickets');
+
+const MOTIVO_CI_PRUEBAS = 'La suite la valida el CI del repo: el gate no la corre.';
+const MOTIVO_CI_BUILD = 'El build lo valida el CI del repo: el gate no lo corre.';
+const MOTIVO_CI_AUDIT = 'npm audit lo valida el CI del repo: el gate no lo corre.';
+const MOTIVO_CI_LINT = 'El lint general lo valida el CI del repo: el gate solo corre ESLint para las reglas de los criterios 1, 4, 5 y 9.';
 
 const MAXIMO_LINEAS_DE_SALIDA = 60;
 const MAXIMO_CARACTERES_DE_SALIDA = 6000;
@@ -155,18 +157,17 @@ function leerArgumentos(argumentos) {
 
 function correrBuild({ comandoBuild, sinBuild, raiz, milisegundosMaximo }) {
   if (comandoBuild) return ejecutar({ nombre: 'BUILD', comando: comandoBuild, raiz, milisegundosMaximo });
-  if (sinBuild) return sinEjecutar('BUILD', 'NO_APLICA', 'El repo no se despliega (--sin-build).');
-  return sinEjecutar('BUILD', 'NO_DETERMINADO', 'No hay buildCommand, vercel-build ni build: el revisor aplica las reglas de su criterio 8.');
+  if (sinBuild) return sinEjecutar('BUILD', 'NO_APLICA', MOTIVO_CI_BUILD);
+  return sinEjecutar('BUILD', 'NO_DETERMINADO', 'No hay buildCommand, vercel-build ni build.');
 }
 
-// PRUEBAS y ESLINT solo leen el proyecto: corren a la vez. BUILD corre después, cuando ambas terminaron,
-// porque puede escribir en el proyecto (en polaria-wms-api empieza con `prisma generate`, que regenera
-// src/generated mientras Jest lo carga y tumba una suite que no tiene la culpa). Devuelve los resultados
-// siempre en el orden PRUEBAS, BUILD, ESLINT.
+// ESLINT corre solo. PRUEBAS y BUILD salen NO_APLICA (los valida el CI). Devuelve siempre el orden
+// PRUEBAS, BUILD, ESLINT. Los parámetros comandoPruebas/comandoBuild/sinBuild siguen existiendo para las
+// pruebas unitarias que ejercitan la ejecución paralela antigua.
 async function correrEnTandas({ comandoPruebas, comandoBuild, comandoEslint, sinBuild, raiz, milisegundosMaximo }) {
   const pruebas = comandoPruebas
     ? ejecutar({ nombre: 'PRUEBAS', comando: comandoPruebas, raiz, milisegundosMaximo })
-    : sinEjecutar('PRUEBAS', 'NO_DETERMINADO', 'El repo no declara comando de pruebas: el revisor aplica las reglas de su criterio 6.');
+    : sinEjecutar('PRUEBAS', 'NO_APLICA', MOTIVO_CI_PRUEBAS);
   const eslint = comandoEslint
     ? ejecutar({ nombre: 'ESLINT', comando: comandoEslint, raiz, milisegundosMaximo })
     : sinEjecutar('ESLINT', 'NO_APLICA', 'El repo no tiene las reglas del criterio 9 (falta la plantilla eslint-limites) o el diff no trae código JS/TS.');
@@ -231,33 +232,32 @@ function mensajesDeEslint(bloque, raiz) {
 
 // Corre todas las verificaciones y devuelve los datos: { resultados, mensajesEslint, arbolCambio, segundosTotales,
 // sumaSecuencial }. `resultados` va en el orden PRUEBAS, BUILD, ESLINT, PRETTIER, LINT, AUDIT, TICKETS.
+// Suite, build, lint general y audit salen NO_APLICA (CI). Solo corren ESLint (reglas de 1/4/5/9), Prettier y tickets.
 // Con `formatoJson` ESLint entrega sus mensajes como datos (lo usa emitir-veredicto.js para clasificarlos por criterio).
-async function ejecutarVerificaciones({ principal, pruebas = null, build = null, sinBuild = false, minutosMaximo = MINUTOS_MAXIMO_POR_DEFECTO, raiz = process.cwd(), formatoJson = false }) {
+// `pruebas` / `build` / `sinBuild` se ignoran (compatibilidad de la CLI antigua).
+async function ejecutarVerificaciones({ principal, minutosMaximo = MINUTOS_MAXIMO_POR_DEFECTO, raiz = process.cwd(), formatoJson = false }) {
   const milisegundosMaximo = minutosMaximo * 60 * 1000;
   const inicioTotal = Date.now();
   const arbolAntes = arbolModificado(raiz);
 
-  const comandoPruebas = elegirComandoPruebas(raiz, pruebas);
-  const comandoBuild = sinBuild ? null : elegirComandoBuild(raiz, build);
   const archivosDeCodigo = archivosDeCodigoDelDiff(raiz, principal);
   const eslintAplica = archivosDeCodigo.length > 0 && hayReglasEslint(raiz);
   const formato = formatoJson ? ' --format json' : '';
 
   const comandoEslint = eslintAplica ? `npx eslint --max-warnings 0${formato} ${archivosDeCodigo.map(citarParaShell).join(' ')}` : null;
   const [resultados, prettier] = await Promise.all([
-    correrEnTandas({ comandoPruebas, comandoBuild, comandoEslint, sinBuild, raiz, milisegundosMaximo }),
+    correrEnTandas({ comandoPruebas: null, comandoBuild: null, comandoEslint, sinBuild: true, raiz, milisegundosMaximo }),
     resultadoDePrettier({ raiz, archivosDeCodigo, milisegundosMaximo }),
   ]);
 
   const eslint = resultados.find((r) => r.nombre === 'ESLINT');
-  const lint = await resultadoDeLint({ raiz, archivosDeCodigo, resultadoEslint: eslint, milisegundosMaximo, formatoJson });
+  const lint = { nombre: 'LINT', comando: null, estado: 'NO_APLICA', codigo: null, segundos: 0, salida: MOTIVO_CI_LINT };
+  const audit = { nombre: 'AUDIT', comando: null, estado: 'NO_APLICA', codigo: null, segundos: 0, salida: MOTIVO_CI_AUDIT };
   const arbolDespues = arbolModificado(raiz);
-  resultados.push(prettier, lint, resultadoDeAudit(raiz, principal), resultadoDeTickets(ticketsDeLaRama(raiz, principal)));
-  const mensajesEslint = mensajesDeEslint(eslint, raiz);
-  const mensajesLint = mensajesEslint.length || lint === eslint ? [] : mensajesDeEslint(lint, raiz);
+  resultados.push(prettier, lint, audit, resultadoDeTickets(ticketsDeLaRama(raiz, principal)));
   return {
     resultados,
-    mensajesEslint: mensajesEslint.length ? mensajesEslint : mensajesLint,
+    mensajesEslint: mensajesDeEslint(eslint, raiz),
     arbolCambio: arbolDespues === arbolAntes ? null : arbolDespues,
     segundosTotales: Math.round((Date.now() - inicioTotal) / 100) / 10,
     sumaSecuencial: Math.round(resultados.reduce((suma, r) => suma + r.segundos, 0) * 10) / 10,
@@ -267,14 +267,11 @@ async function ejecutarVerificaciones({ principal, pruebas = null, build = null,
 async function main() {
   const opciones = leerArgumentos(process.argv.slice(2));
   if (!opciones.principal) {
-    process.stderr.write('Uso: correr-verificaciones.js <rama principal> [--pruebas "<comando>"] [--build "<comando>"] [--minutos-maximo N]\n');
+    process.stderr.write('Uso: correr-verificaciones.js <rama principal> [--minutos-maximo N]\n');
     process.exit(1);
   }
   const datos = await ejecutarVerificaciones({
     principal: opciones.principal,
-    pruebas: opciones.pruebas,
-    build: opciones.build,
-    sinBuild: opciones.sinBuild,
     minutosMaximo: opciones.minutosMaximo,
   });
   const lineas = [
@@ -283,9 +280,7 @@ async function main() {
     '',
     ...datos.resultados.filter((r) => r.nombre !== 'PRETTIER').map(formatearBloque),
     '',
-    datos.arbolCambio
-      ? `ARBOL: CAMBIÓ después de las verificaciones (criterio 8c)\n${datos.arbolCambio}`
-      : 'ARBOL: sin cambios en archivos versionados después de las verificaciones',
+    'ARBOL: el gate no corre el build (lo valida el CI); no se compara el árbol de git',
   ];
   process.stdout.write(`${lineas.join('\n')}\n`);
 }

@@ -38,17 +38,17 @@ function correrCli(carpeta, argumentos, entradaEstandar = '') {
   return { codigo: resultado.status, salida: resultado.stdout, error: resultado.stderr };
 }
 
-const PRUEBAS_EN_VERDE = ['--pruebas', 'node -e "process.exit(0)"', '--sin-build'];
-
 test('CLI: un repo con un console.log nuevo sale RECHAZADO por código, sin IA, y el código de salida es 0', () => {
   const carpeta = repoConCambio({
     'src/saludo.js': `const saludo = "hola";\n${LINEA_DEBUG}\nmodule.exports = saludo;\n`,
     'src/saludo.test.js': "it('saluda', () => {});\n",
   });
-  const { codigo, salida } = correrCli(carpeta, ['main', ...PRUEBAS_EN_VERDE, '--tipo', 'Feature']);
+  const { codigo, salida } = correrCli(carpeta, ['main', '--tipo', 'Feature']);
   assert.strictEqual(codigo, 0, salida);
   assert.match(salida, /\| \*\*4\. Código de Debug\*\* \| `\[FAIL\]` \|/);
   assert.match(salida, /\| \*\*6\. Pruebas\*\* \| `\[PASS\]` \|/);
+  assert.match(salida, /\| \*\*8\. Build de Despliegue\*\* \| `\[N\/A\]` \|/);
+  assert.match(salida, /\| \*\*10\. Lint y Dependencias\*\* \| `\[N\/A\]` \|/);
   assert.match(salida, /IA_ACTIVADOS: ninguno/);
   assert.match(salida, /\*\*Veredicto Final\*\*: `RECHAZADO`/);
 });
@@ -58,8 +58,8 @@ test('CLI: un repo limpio sale APROBADO y repetir la corrida da exactamente el m
     'src/saludo.js': 'const saludo = "hola";\nmodule.exports = saludo;\n',
     'src/saludo.test.js': "it('saluda', () => {});\n",
   });
-  const primera = correrCli(carpeta, ['main', ...PRUEBAS_EN_VERDE]);
-  const segunda = correrCli(carpeta, ['main', ...PRUEBAS_EN_VERDE]);
+  const primera = correrCli(carpeta, ['main']);
+  const segunda = correrCli(carpeta, ['main']);
   assert.match(primera.salida, /\*\*Veredicto Final\*\*: `APROBADO`/, primera.salida + primera.error);
   assert.strictEqual(primera.salida, segunda.salida);
 });
@@ -69,7 +69,7 @@ test('CLI: con await el veredicto queda PENDIENTE_IA; --ia reutiliza los datos g
     'src/datos.js': 'module.exports = async (url) => { const r = await fetch(url); return r; };\n',
     'src/datos.test.js': "it('trae datos', () => {});\n",
   });
-  const primera = correrCli(carpeta, ['main', ...PRUEBAS_EN_VERDE]);
+  const primera = correrCli(carpeta, ['main']);
   assert.match(primera.salida, /IA_ACTIVADOS: 2/);
   assert.match(primera.salida, /\*\*Veredicto Final\*\*: `PENDIENTE_IA`/);
   const guardados = fs.readdirSync(path.join(carpeta, '.git', 'polaria-gate')).filter((nombre) => nombre.startsWith('datos-'));
@@ -80,7 +80,7 @@ test('CLI: con await el veredicto queda PENDIENTE_IA; --ia reutiliza los datos g
   assert.match(conIa.salida, /\| \*\*2\. Manejo de Errores\*\* \| `\[PASS\]` \|/);
   assert.match(conIa.salida, /\*\*Veredicto Final\*\*: `APROBADO`/);
 
-  const sinIa = correrCli(carpeta, ['main', '--sin-ia', ...PRUEBAS_EN_VERDE]);
+  const sinIa = correrCli(carpeta, ['main', '--sin-ia']);
   assert.match(sinIa.salida, /`\[NO EVALUADO\]`/);
   assert.match(sinIa.salida, /\*\*Veredicto Final\*\*: `RECHAZADO`/);
 });

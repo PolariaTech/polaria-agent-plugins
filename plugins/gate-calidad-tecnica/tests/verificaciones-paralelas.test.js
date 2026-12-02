@@ -1,6 +1,6 @@
-// Pruebas de correr-verificaciones.js: elección de comandos, ESLint del criterio 9 y ejecución en tandas
-// (pruebas y ESLint a la vez, el build después).
-// El comportamiento del revisor que lee este bloque se prueba en el laboratorio de plugins.
+// Pruebas de correr-verificaciones.js: elección de comandos (legado), ESLint del criterio 9 y ejecución en tandas.
+// Suite, build y audit ya no corren por defecto (los valida el CI); las tandas con comandoPruebas/comandoBuild
+// siguen cubiertas vía correrEnTandas para no perder la prueba de paralelismo.
 // Se corren con: node --test "plugins/gate-calidad-tecnica/tests/*.test.js"
 
 const test = require('node:test');
@@ -108,12 +108,17 @@ test('leerArgumentos separa la rama principal de las opciones', () => {
   assert.strictEqual(leerArgumentos(['main', '--sin-build']).sinBuild, true);
 });
 
-test('--sin-build deja el build como NO_APLICA aunque el repo tenga script build', () => {
-  const carpeta = crearRepo({ scripts: { test: 'echo ok', build: 'echo no-deberia-correr' } });
-  const { codigo, salida } = correr(carpeta, '--sin-build');
+test('CLI: PRUEBAS, BUILD, LINT y AUDIT salen NO_APLICA (CI) aunque el repo tenga scripts test/build', () => {
+  const carpeta = crearRepo({ scripts: { test: 'echo no-deberia-correr', build: 'echo no-deberia-correr' } });
+  const { codigo, salida } = correr(carpeta);
   assert.strictEqual(codigo, 0);
+  assert.match(salida, /--- PRUEBAS: NO_APLICA/);
   assert.match(salida, /--- BUILD: NO_APLICA/);
+  assert.match(salida, /--- LINT: NO_APLICA/);
+  assert.match(salida, /--- AUDIT: NO_APLICA/);
+  assert.match(salida, /lo valida el CI|valida el CI/i);
   assert.ok(!salida.includes('no-deberia-correr'));
+  assert.match(salida, /ARBOL: el gate no corre el build/);
 });
 
 test('sin rama principal termina con código 1 y el uso', () => {
@@ -122,7 +127,7 @@ test('sin rama principal termina con código 1 y el uso', () => {
   assert.match(resultado.stderr, /Uso: correr-verificaciones\.js/);
 });
 
-test('pruebas y ESLint corren a la vez: el total es menor que la suma de las dos', async () => {
+test('correrEnTandas: pruebas y ESLint corren a la vez cuando se pasan comandos (legado/paralelismo)', async () => {
   const inicio = Date.now();
   const resultados = await correrEnTandas({
     comandoPruebas: esperar(2),
@@ -138,60 +143,57 @@ test('pruebas y ESLint corren a la vez: el total es menor que la suma de las dos
   assert.ok(segundos < 3.6, `en paralelo deberían tardar poco más de 2 s y tardaron ${segundos} s`);
 });
 
-test('el build no arranca hasta que terminan las pruebas (POL-412: prisma generate no debe pisar a Jest)', () => {
+test('correrEnTandas: el build no arranca hasta que terminan las pruebas (POL-412)', async () => {
   const marca = path.join(carpetaTemporal('gate-marca-'), 'pruebas-terminaron.txt').replace(/\\/g, '/');
   const escribirAlTerminar = `node -e "setTimeout(() => require('fs').writeFileSync('${marca}', '1'), 1500)"`;
   const falla7SiNoTerminaron = `node -e "process.exit(require('fs').existsSync('${marca}') ? 0 : 7)"`;
-  const carpeta = crearRepo({ scripts: { test: escribirAlTerminar, build: falla7SiNoTerminaron } });
-  const { codigo, salida } = correr(carpeta);
-  assert.strictEqual(codigo, 0);
-  assert.match(salida, /--- PRUEBAS: OK \| comando: npm test/);
-  assert.match(salida, /--- BUILD: OK \| comando: npm run build/);
-  assert.match(salida, /--- ESLINT: NO_APLICA/);
-  assert.match(salida, /ARBOL: sin cambios/);
+  const resultados = await correrEnTandas({
+    comandoPruebas: escribirAlTerminar,
+    comandoBuild: falla7SiNoTerminaron,
+    comandoEslint: null,
+    sinBuild: false,
+    raiz: carpetaTemporal('gate-orden-'),
+    milisegundosMaximo: 60000,
+  });
+  assert.deepStrictEqual(resultados.map((r) => r.nombre), ['PRUEBAS', 'BUILD', 'ESLINT']);
+  assert.strictEqual(resultados[0].estado, 'OK');
+  assert.strictEqual(resultados[1].estado, 'OK');
+  assert.strictEqual(resultados[2].estado, 'NO_APLICA');
 });
 
-test('el total nunca supera la suma de las tres verificaciones en secuencia (CA3 de POL-412)', () => {
-  const carpeta = crearRepo({ scripts: { test: esperar(1), build: esperar(1) } });
-  const { codigo, salida } = correr(carpeta);
-  assert.strictEqual(codigo, 0);
-  const [, total, suma] = /: ([\d.]+) s en total \(la suma de las tres, en secuencia, serían ([\d.]+) s\)/.exec(salida);
-  assert.ok(Number(suma) >= 2, `la suma debería ser al menos 2 s y fue ${suma}`);
-  assert.ok(Number(total) <= Number(suma) + 3, `el total (${total} s) no debería superar la suma (${suma} s) más el arranque`);
+test('correrEnTandas: una verificación que falla se reporta como FAIL y no tumba las demás', async () => {
+  const resultados = await correrEnTandas({
+    comandoPruebas: 'node -e "console.error(\'boom\'); process.exit(3)"',
+    comandoBuild: 'echo compilado',
+    comandoEslint: null,
+    sinBuild: false,
+    raiz: carpetaTemporal('gate-fail-'),
+    milisegundosMaximo: 60000,
+  });
+  assert.strictEqual(resultados[0].estado, 'FAIL');
+  assert.match(resultados[0].salida, /boom/);
+  assert.strictEqual(resultados[1].estado, 'OK');
 });
 
-test('una verificación que falla se reporta como FAIL con su código y su salida, y el script sigue en 0', () => {
-  const carpeta = crearRepo({ scripts: { test: 'node -e "console.error(\'boom\'); process.exit(3)"', build: 'echo compilado' } });
-  const { codigo, salida } = correr(carpeta);
-  assert.strictEqual(codigo, 0);
-  assert.match(salida, /--- PRUEBAS: FAIL \| comando: npm test \| código: \d+/);
-  assert.match(salida, /boom/);
-  assert.match(salida, /--- BUILD: OK/);
-});
-
-test('una verificación que pasa el tiempo máximo se corta y queda como TIMEOUT', () => {
-  const carpeta = crearRepo({ scripts: { test: esperar(30), build: 'echo compilado' } });
+test('correrEnTandas: una verificación que pasa el tiempo máximo se corta y queda como TIMEOUT', async () => {
   const inicio = Date.now();
-  // 0.15 min = 9 s: el mismo límite vale para el build, y `npm run` tarda varios segundos en arrancar en una máquina ocupada.
-  const { salida } = correr(carpeta, '--minutos-maximo', '0.15');
-  assert.match(salida, /--- PRUEBAS: TIMEOUT/);
-  assert.match(salida, /--- BUILD: OK/);
-  assert.ok(Date.now() - inicio < 28000, 'el corte por tiempo máximo debe ocurrir antes de que termine el comando de 30 s más su arranque');
+  const resultados = await correrEnTandas({
+    comandoPruebas: esperar(30),
+    comandoBuild: 'echo compilado',
+    comandoEslint: null,
+    sinBuild: false,
+    raiz: carpetaTemporal('gate-timeout-'),
+    milisegundosMaximo: 9000,
+  });
+  assert.strictEqual(resultados[0].estado, 'TIMEOUT');
+  assert.strictEqual(resultados[1].estado, 'OK');
+  assert.ok(Date.now() - inicio < 28000, 'el corte por tiempo máximo debe ocurrir antes de que termine el comando de 30 s');
 });
 
-test('sin comandos declarados se reportan como NO_DETERMINADO para que el revisor decida', () => {
+test('CLI: sin scripts de test/build igual reporta PRUEBAS y BUILD como NO_APLICA por CI', () => {
   const carpeta = crearRepo({ scripts: null });
   const { codigo, salida } = correr(carpeta);
   assert.strictEqual(codigo, 0);
-  assert.match(salida, /--- PRUEBAS: NO_DETERMINADO/);
-  assert.match(salida, /--- BUILD: NO_DETERMINADO/);
-});
-
-test('un build que reescribe un archivo versionado se marca en ARBOL (criterio 8c)', () => {
-  const carpeta = crearRepo({
-    scripts: { test: 'echo ok', build: 'node -e "require(\'fs\').appendFileSync(\'nuevo.js\', \'// tocado\\n\')"' },
-  });
-  const { salida } = correr(carpeta);
-  assert.match(salida, /ARBOL: CAMBIÓ/);
-  assert.match(salida, /nuevo\.js/);
+  assert.match(salida, /--- PRUEBAS: NO_APLICA/);
+  assert.match(salida, /--- BUILD: NO_APLICA/);
 });
