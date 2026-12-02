@@ -1,12 +1,19 @@
-# Límites de tamaño y complejidad (criterio 9 del gate)
+# Límites de tamaño y complejidad (criterio 9 del gate) y reglas de nombres y debug (criterios 1 y 4)
 
-Esta carpeta trae la configuración de ESLint que mide el criterio 9. Se copia a cada repo de código de Polaria (web y api). Los repos de flujos n8n quedan fuera.
+Esta carpeta trae la configuración de ESLint que mide el criterio 9 y, desde el gate v1.5, las reglas de ESLint de los criterios 1 y 4. Se copia a cada repo de código de Polaria (web y api). Los repos de flujos n8n quedan fuera.
 
 | Límite | Valor | Regla |
 |---|---|---|
 | Líneas por archivo | 300, sin contar líneas en blanco ni comentarios | `max-lines` |
 | Líneas por función | 50, sin contar líneas en blanco ni comentarios | `max-lines-per-function` |
 | Complejidad cognitiva por función | 15 | `sonarjs/cognitive-complexity` (S3776) |
+
+| Nombres ambiguos (criterio 1) | lista fija: `x`, `temp`, `tmp`, `foo`, `bar`, `baz`, `aux`, `asdf`, `data1` a `data3` | `id-denylist` |
+| Código de debug (criterio 4) | ni `console` ni `debugger` ni código inalcanzable | `no-console`, `no-debugger`, `no-unreachable` |
+
+El criterio 5 (convenciones) lo decide Prettier cuando el repo lo configura (`.prettierrc*`, `prettier.config.*` o la clave `prettier` de `package.json`): el gate corre `prettier --check` sobre los archivos del diff. Sin Prettier ni reglas de convenciones de ESLint, el criterio 5 sale `N/A`.
+
+El gate decide los criterios 1, 3 y 4 sobre las líneas nuevas del diff con patrones propios, así que no depende de que el repo tenga estas reglas. Las reglas de ESLint de esta plantilla sirven para que el dev las vea en el editor mientras escribe; lo que las reglas ya tenían congelado en `eslint-suppressions.json` no se reporta.
 
 El código que ya incumple estos límites no bloquea el gate: se congela en `eslint-suppressions.json` y solo puede quedar igual o mejorar. Lo nuevo sí bloquea.
 
@@ -30,7 +37,7 @@ El gate es de solo lectura: nunca genera el baseline. Lo genera el dev en una ra
   - `eslint-suppressions.json` que suma incumplimientos respecto de la rama principal: `FAIL`.
   - `eslint-suppressions.json` que no es un JSON válido: `FAIL`.
   - `eslint-suppressions.json` que no existía en la rama principal (el baseline inicial del repo): advertencia, porque no hay con qué comparar. La primera vez que un repo adopta el criterio, alguien debe revisar a mano que el baseline liste solo código que ya existía.
-- El revisor corre `npx eslint --max-warnings 0 <archivos del diff>` para las líneas por función y la complejidad. Lo congelado en `eslint-suppressions.json` no se reporta; una función nueva que pasa de 50 líneas o de 15 de complejidad, sí.
+- `hooks/emitir-veredicto.js` corre `npx eslint --max-warnings 0 --format json <archivos del diff>` para las líneas por función y la complejidad y manda cada mensaje a su criterio según la regla. Lo congelado en `eslint-suppressions.json` no se reporta; una función nueva que pasa de 50 líneas o de 15 de complejidad, sí.
 
 ## Qué hacer cuando el gate rechaza
 

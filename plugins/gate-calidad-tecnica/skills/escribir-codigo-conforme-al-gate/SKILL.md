@@ -1,17 +1,17 @@
 ---
 name: escribir-codigo-conforme-al-gate
-description: Guía al asistente para que el código que escribe ya cumpla los 11 criterios del Gate de Calidad Técnica Pre-Merge de Polaria, antes de que lo revise el gate. Úsala SIEMPRE que vayas a escribir, modificar, corregir o refactorizar código de un repo de software de Polaria (una función, un endpoint, un componente, un bug, un hallazgo de auditoría), aunque el dev no mencione el gate ni los criterios — por ejemplo "agrega este endpoint", "arregla este bug", "implementa el ticket POL-X", "refactoriza este archivo", "corrige el hallazgo". No la uses para revisar un diff ya terminado ni para decidir si se puede hacer push (eso es `gate-calidad-tecnica-pre-merge-polaria`), ni para workflows de n8n (eso es `gate-calidad-n8n-polaria`), ni para escribir la validación de un formulario (eso es `validacion-formularios-polaria`).
+description: Guía al asistente para que el código que escribe ya cumpla los 12 criterios del Gate de Calidad Técnica Pre-Merge de Polaria, antes de que lo revise el gate. Úsala SIEMPRE que vayas a escribir, modificar, corregir o refactorizar código de un repo de software de Polaria (una función, un endpoint, un componente, un bug, un hallazgo de auditoría), aunque el dev no mencione el gate ni los criterios — por ejemplo "agrega este endpoint", "arregla este bug", "implementa el ticket POL-X", "refactoriza este archivo", "corrige el hallazgo". No la uses para revisar un diff ya terminado ni para decidir si se puede hacer push (eso es `gate-calidad-tecnica-pre-merge-polaria`), ni para workflows de n8n (eso es `gate-calidad-n8n-polaria`), ni para escribir la validación de un formulario (eso es `validacion-formularios-polaria`).
 ---
 
 # Skill: Escribir código conforme al gate
 
 El gate revisa el cambio al final y rechaza si algún criterio falla. Esta skill hace que cada criterio se cumpla mientras escribes, para que el gate solo confirme. No emite veredictos: el veredicto lo da únicamente el revisor aislado del gate.
 
-La definición de cada criterio (cuándo es `FAIL`) vive en la sección 6 de `../gate-calidad-tecnica-pre-merge-polaria/references/GATE_DE_CALIDAD_TECNICA_PRE_MERGE_v1.4.md` y, de forma ejecutable, en `agents/revisor-tecnico-pre-merge.md` del plugin. Léela antes de escribir código y no copies su texto aquí: si el gate cambia, esta skill sigue valiendo.
+La definición de cada criterio (cuándo es `FAIL`) vive en la sección 6 de `../gate-calidad-tecnica-pre-merge-polaria/references/GATE_DE_CALIDAD_TECNICA_PRE_MERGE_v1.5.md` y, de forma ejecutable, en `hooks/emitir-veredicto.js` (criterios de código) y `agents/revisor-tecnico-pre-merge.md` (criterios 2 y 7) del plugin. Léela antes de escribir código y no copies su texto aquí: si el gate cambia, esta skill sigue valiendo.
 
 ## Antes de escribir
 
-1. Lee la sección 6 del documento indicado arriba y quédate con los 11 criterios.
+1. Lee la sección 6 del documento indicado arriba y quédate con los 12 criterios.
 2. Pregunta al dev el tipo del cambio si no lo sabes: Bug, feature o refactor. Si es Bug, el criterio 6 exige un test de regresión.
 3. Si el cambio toca un formulario o un campo de formulario, detente y usa la skill `validacion-formularios-polaria`. El criterio 7 se cumple con ese protocolo, no con esta skill.
 
@@ -41,6 +41,6 @@ El hook solo avisa. Que no avise no significa que el código cumpla: los criteri
 
 ## Al terminar
 
-1. Repasa los 11 criterios uno por uno contra lo que escribiste.
+1. Repasa los 12 criterios uno por uno contra lo que escribiste.
 2. Dile al dev que el cambio está listo para el gate y que haga commit local. No hagas commit ni push por tu cuenta.
-3. Indica que el siguiente paso es la skill `gate-calidad-tecnica-pre-merge-polaria`. No digas que el cambio «pasa el gate»: solo el revisor aislado puede decirlo.
+3. Indica que el siguiente paso es la skill `gate-calidad-tecnica-pre-merge-polaria`. No digas que el cambio «pasa el gate»: solo el gate (`emitir-veredicto.js` y, para los criterios 2 y 7, el revisor aislado) puede decirlo.

@@ -24,7 +24,7 @@ const CRITERIOS_SIEMPRE = [6, 8, 9, 10, 11];
 function leerMarca(texto) {
   const veredicto = (/^VEREDICTO: (\S+)/m.exec(texto) || [])[1] || null;
   const linea = (/^CRITERIOS_FAIL: ([\d,]+)\s*$/m.exec(texto) || [])[1];
-  const criteriosFail = linea ? linea.split(',').map(Number).filter((n) => n >= 1 && n <= 11) : [];
+  const criteriosFail = linea ? linea.split(',').map(Number).filter((n) => n >= 1 && n <= 12) : [];
   return { veredicto, criteriosFail };
 }
 
