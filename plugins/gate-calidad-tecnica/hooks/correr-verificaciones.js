@@ -122,7 +122,7 @@ function ejecutar({ nombre, comando, raiz, milisegundosMaximo }) {
       const segundos = Math.round((Date.now() - inicio) / 100) / 10;
       if (errorDeArranque) salida += `\nNo se pudo arrancar el comando: ${errorDeArranque.message}`;
       const estado = vencio ? 'TIMEOUT' : codigo === 0 ? 'OK' : 'FAIL';
-      resolver({ nombre, comando, estado, codigo, segundos, salida: ultimasLineas(salida) });
+      resolver({ nombre, comando, estado, codigo, segundos, salida: ultimasLineas(salida), salidaCompleta: salida });
     };
     proceso.on('error', (error) => terminar(1, error));
     proceso.on('close', (codigo) => terminar(codigo));
@@ -177,17 +177,91 @@ async function correrEnTandas({ comandoPruebas, comandoBuild, comandoEslint, sin
 
 // LINT (criterio 10a): ESLint sobre los archivos JS/TS del diff, con la config que tenga el repo. Si el bloque ESLINT ya corrió
 // el mismo comando, se reutiliza su resultado en vez de volver a correrlo. Nunca --fix.
-async function resultadoDeLint({ raiz, archivosDeCodigo, resultadoEslint, milisegundosMaximo }) {
+async function resultadoDeLint({ raiz, archivosDeCodigo, resultadoEslint, milisegundosMaximo, formatoJson = false }) {
   if (!archivosDeCodigo.length || !hayConfigEslint(raiz)) {
     return { nombre: 'LINT', comando: null, estado: 'NO_APLICA', codigo: null, segundos: 0, salida: 'El repo no tiene configuración de ESLint o el diff no trae código JS/TS.' };
   }
   if (resultadoEslint && resultadoEslint.comando) return { ...resultadoEslint, nombre: 'LINT' };
-  const comando = `npx eslint --max-warnings 0 ${archivosDeCodigo.map(citarParaShell).join(' ')}`;
+  const comando = `npx eslint --max-warnings 0${formatoJson ? ' --format json' : ''} ${archivosDeCodigo.map(citarParaShell).join(' ')}`;
   return ejecutar({ nombre: 'LINT', comando, raiz, milisegundosMaximo });
 }
 
 function arbolModificado(raiz) {
   return spawnSync('git', ['status', '--porcelain'], { cwd: raiz, encoding: 'utf8' }).stdout.trim();
+}
+
+// Prettier solo corre si el repo lo configura (.prettierrc*, prettier.config.* o la clave "prettier" de package.json).
+function hayConfigPrettier(raiz) {
+  if (fs.readdirSync(raiz).some((nombre) => nombre.startsWith('.prettierrc') || nombre.startsWith('prettier.config'))) return true;
+  const paquete = leerJson(path.join(raiz, 'package.json'));
+  return Boolean(paquete && paquete.prettier);
+}
+
+// PRETTIER (criterio 5): `prettier --check` sobre los archivos JS/TS del diff. Solo lee: nunca --write.
+function resultadoDePrettier({ raiz, archivosDeCodigo, milisegundosMaximo }) {
+  if (!archivosDeCodigo.length || !hayConfigPrettier(raiz)) {
+    return Promise.resolve({ nombre: 'PRETTIER', comando: null, estado: 'NO_APLICA', codigo: null, segundos: 0, salida: 'El repo no configura Prettier o el diff no trae código JS/TS.' });
+  }
+  return ejecutar({ nombre: 'PRETTIER', comando: `npx prettier --check ${archivosDeCodigo.map(citarParaShell).join(' ')}`, raiz, milisegundosMaximo });
+}
+
+// Si el bloque corrió ESLint con `--format json`, saca de su salida los mensajes ({ ruta, ruleId, line, message, severity })
+// y deja en `salida` un texto legible en vez del JSON. Si la salida no es JSON, el bloque queda como estaba.
+function mensajesDeEslint(bloque, raiz) {
+  if (!bloque || !bloque.comando || !bloque.comando.includes('--format json')) return [];
+  let archivos;
+  try {
+    archivos = JSON.parse(bloque.salidaCompleta);
+  } catch {
+    return [];
+  }
+  const mensajes = [];
+  for (const archivo of archivos) {
+    const ruta = path.relative(raiz, archivo.filePath).replace(/\\/g, '/');
+    for (const mensaje of archivo.messages || []) {
+      mensajes.push({ ruta, ruleId: mensaje.ruleId, line: mensaje.line, message: mensaje.message, severity: mensaje.severity });
+    }
+  }
+  const texto = mensajes.length
+    ? mensajes.map((m) => `${m.ruta}:${m.line || '?'} ${m.severity === 2 ? 'error' : 'warning'} ${m.ruleId || ''} ${m.message}`).join('\n')
+    : 'Sin errores ni advertencias de ESLint.';
+  bloque.salida = ultimasLineas(texto);
+  return mensajes;
+}
+
+// Corre todas las verificaciones y devuelve los datos: { resultados, mensajesEslint, arbolCambio, segundosTotales,
+// sumaSecuencial }. `resultados` va en el orden PRUEBAS, BUILD, ESLINT, PRETTIER, LINT, AUDIT, TICKETS.
+// Con `formatoJson` ESLint entrega sus mensajes como datos (lo usa emitir-veredicto.js para clasificarlos por criterio).
+async function ejecutarVerificaciones({ principal, pruebas = null, build = null, sinBuild = false, minutosMaximo = MINUTOS_MAXIMO_POR_DEFECTO, raiz = process.cwd(), formatoJson = false }) {
+  const milisegundosMaximo = minutosMaximo * 60 * 1000;
+  const inicioTotal = Date.now();
+  const arbolAntes = arbolModificado(raiz);
+
+  const comandoPruebas = elegirComandoPruebas(raiz, pruebas);
+  const comandoBuild = sinBuild ? null : elegirComandoBuild(raiz, build);
+  const archivosDeCodigo = archivosDeCodigoDelDiff(raiz, principal);
+  const eslintAplica = archivosDeCodigo.length > 0 && hayReglasEslint(raiz);
+  const formato = formatoJson ? ' --format json' : '';
+
+  const comandoEslint = eslintAplica ? `npx eslint --max-warnings 0${formato} ${archivosDeCodigo.map(citarParaShell).join(' ')}` : null;
+  const [resultados, prettier] = await Promise.all([
+    correrEnTandas({ comandoPruebas, comandoBuild, comandoEslint, sinBuild, raiz, milisegundosMaximo }),
+    resultadoDePrettier({ raiz, archivosDeCodigo, milisegundosMaximo }),
+  ]);
+
+  const eslint = resultados.find((r) => r.nombre === 'ESLINT');
+  const lint = await resultadoDeLint({ raiz, archivosDeCodigo, resultadoEslint: eslint, milisegundosMaximo, formatoJson });
+  const arbolDespues = arbolModificado(raiz);
+  resultados.push(prettier, lint, resultadoDeAudit(raiz, principal), resultadoDeTickets(ticketsDeLaRama(raiz, principal)));
+  const mensajesEslint = mensajesDeEslint(eslint, raiz);
+  const mensajesLint = mensajesEslint.length || lint === eslint ? [] : mensajesDeEslint(lint, raiz);
+  return {
+    resultados,
+    mensajesEslint: mensajesEslint.length ? mensajesEslint : mensajesLint,
+    arbolCambio: arbolDespues === arbolAntes ? null : arbolDespues,
+    segundosTotales: Math.round((Date.now() - inicioTotal) / 100) / 10,
+    sumaSecuencial: Math.round(resultados.reduce((suma, r) => suma + r.segundos, 0) * 10) / 10,
+  };
 }
 
 async function main() {
@@ -196,40 +270,22 @@ async function main() {
     process.stderr.write('Uso: correr-verificaciones.js <rama principal> [--pruebas "<comando>"] [--build "<comando>"] [--minutos-maximo N]\n');
     process.exit(1);
   }
-  const raiz = process.cwd();
-  const milisegundosMaximo = opciones.minutosMaximo * 60 * 1000;
-  const inicioTotal = Date.now();
-  const arbolAntes = arbolModificado(raiz);
-
-  const comandoPruebas = elegirComandoPruebas(raiz, opciones.pruebas);
-  const comandoBuild = opciones.sinBuild ? null : elegirComandoBuild(raiz, opciones.build);
-  const archivosDeCodigo = archivosDeCodigoDelDiff(raiz, opciones.principal);
-  const eslintAplica = archivosDeCodigo.length > 0 && hayReglasEslint(raiz);
-
-  const comandoEslint = eslintAplica ? `npx eslint --max-warnings 0 ${archivosDeCodigo.map(citarParaShell).join(' ')}` : null;
-  const resultados = await correrEnTandas({
-    comandoPruebas,
-    comandoBuild,
-    comandoEslint,
+  const datos = await ejecutarVerificaciones({
+    principal: opciones.principal,
+    pruebas: opciones.pruebas,
+    build: opciones.build,
     sinBuild: opciones.sinBuild,
-    raiz,
-    milisegundosMaximo,
+    minutosMaximo: opciones.minutosMaximo,
   });
-
-  const lint = await resultadoDeLint({ raiz, archivosDeCodigo, resultadoEslint: resultados.find((r) => r.nombre === 'ESLINT'), milisegundosMaximo });
-  const arbolDespues = arbolModificado(raiz);
-  resultados.push(lint, resultadoDeAudit(raiz, opciones.principal), resultadoDeTickets(ticketsDeLaRama(raiz, opciones.principal)));
-  const segundosTotales = Math.round((Date.now() - inicioTotal) / 100) / 10;
-  const sumaSecuencial = Math.round(resultados.reduce((suma, r) => suma + r.segundos, 0) * 10) / 10;
   const lineas = [
-    `VERIFICACIONES EN PARALELO: ${segundosTotales} s en total (la suma de las tres, en secuencia, serían ${sumaSecuencial} s)`,
+    `VERIFICACIONES EN PARALELO: ${datos.segundosTotales} s en total (la suma de las tres, en secuencia, serían ${datos.sumaSecuencial} s)`,
     `Node: ${process.version}`,
     '',
-    ...resultados.map(formatearBloque),
+    ...datos.resultados.filter((r) => r.nombre !== 'PRETTIER').map(formatearBloque),
     '',
-    arbolDespues === arbolAntes
-      ? 'ARBOL: sin cambios en archivos versionados después de las verificaciones'
-      : `ARBOL: CAMBIÓ después de las verificaciones (criterio 8c)\n${arbolDespues}`,
+    datos.arbolCambio
+      ? `ARBOL: CAMBIÓ después de las verificaciones (criterio 8c)\n${datos.arbolCambio}`
+      : 'ARBOL: sin cambios en archivos versionados después de las verificaciones',
   ];
   process.stdout.write(`${lineas.join('\n')}\n`);
 }
@@ -238,4 +294,4 @@ if (require.main === module) {
   main();
 }
 
-module.exports = { elegirComandoPruebas, elegirComandoBuild, hayReglasEslint, hayConfigEslint, resultadoDeLint, ultimasLineas, formatearBloque, leerArgumentos, correrEnTandas };
+module.exports = { elegirComandoPruebas, elegirComandoBuild, hayReglasEslint, hayConfigEslint, hayConfigPrettier, resultadoDeLint, ultimasLineas, formatearBloque, leerArgumentos, correrEnTandas, ejecutarVerificaciones };
