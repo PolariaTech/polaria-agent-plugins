@@ -291,7 +291,10 @@ async function main() {
 }
 
 if (require.main === module) {
-  main();
+  main().catch((error) => {
+    process.stderr.write(`No se pudieron correr las verificaciones: ${error && error.message ? error.message : error}\n`);
+    process.exit(1);
+  });
 }
 
 module.exports = { elegirComandoPruebas, elegirComandoBuild, hayReglasEslint, hayConfigEslint, hayConfigPrettier, resultadoDeLint, ultimasLineas, formatearBloque, leerArgumentos, correrEnTandas, ejecutarVerificaciones };
