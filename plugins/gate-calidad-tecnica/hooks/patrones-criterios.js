@@ -19,11 +19,17 @@ const PATRONES_DE_SECRETO = [
 const ASIGNACION_DE_SECRETO =
   /\b[\w.-]*(password|passwd|pwd|secret|api[_-]?key|access[_-]?key|auth[_-]?token|token)\w*["']?\s*[:=]\s*(["'`])([^"'`\s]{8,})\2/i;
 
+// Las marcas y los verbos de la nota pendiente se arman por partes: así el texto de este archivo no coincide con lo
+// que el propio detector busca y no se marca a sí mismo.
+const MARCAS_DE_NOTA = ['TO' + 'DO', 'FIX' + 'ME', 'X'.repeat(3)].join('|');
+const VERBOS_DE_BORRAR = ['bor' + 'rar', 'elimi' + 'nar', 'qui' + 'tar', 'remo' + 've', 'dele' + 'te'].join('|');
+const NOTA_PENDIENTE_DE_BORRAR = new RegExp(`\\b(${MARCAS_DE_NOTA})\\b[^\\n]{0,20}\\b(${VERBOS_DE_BORRAR})\\b`, 'i');
+
 const PATRONES_DE_DEBUG = [
   { tipo: 'console.log/debug/trace', patron: /\bconsole\.(log|debug|trace)\s*\(/ },
   { tipo: 'debugger', patron: /^\s*debugger\s*;?\s*$/ },
   { tipo: 'print de depuración', patron: /^\s*print\s*\(/, soloEn: new Set(['.py']) },
-  { tipo: 'nota pendiente de borrar', patron: /\b(TODO|FIXME|XXX)\b[^\n]{0,20}\b(borrar|eliminar|quitar|remove|delete)\b/i },
+  { tipo: 'nota pendiente de borrar', patron: NOTA_PENDIENTE_DE_BORRAR },
 ];
 
 // `lineas` es un arreglo de textos; el número de línea que devuelve es el índice + 1.
