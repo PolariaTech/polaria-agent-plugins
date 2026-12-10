@@ -29,8 +29,8 @@ Revisa el borrador y corrige lo que falle. NUNCA muestres el preview con alguno 
 - [ ] La Descripción tiene las cuatro partes con sus rótulos.
 - [ ] «Qué pasa hoy» trae al menos un caso concreto (identificador, ruta o texto exacto) o dice *Pendiente*.
 - [ ] «Por qué pasa» dice si la causa está verificada o es una hipótesis.
-- [ ] «Qué debe pasar» se puede observar: no dice «funcione bien» ni «quede limpio».
-- [ ] La Justificación trae al menos una consecuencia concreta para la operación.
+- [ ] «Qué debe pasar» se puede observar (no dice «funcione bien» ni «quede limpio») o dice *Pendiente: qué falta definir*.
+- [ ] La Justificación trae al menos una consecuencia concreta para la operación o dice *Pendiente: qué dato falta*.
 - [ ] Toda cifra lleva su periodo y lo que no demuestra.
 - [ ] Todo lo que no se conoce está como *Pendiente: …*, también aparece en «Información faltante» y no hay texto de relleno.
 - [ ] Ninguna referencia que solo se entienda dentro de la conversación («punto 22», «lo de antes», «como dijimos», «la opción B»).
@@ -57,4 +57,4 @@ Bien:
 > * Quien cierra el mes exporta rangos de 30 a 45 días: con el defecto entrega un archivo vacío sin darse cuenta y rehace el cierre a mano.
 > * En la semana del 02/11 al 08/11 se reportaron 3 exportaciones vacías (fuente: tickets de soporte). No demuestra cuántas ocurrieron sin que nadie las reportara.
 
-Con un pedido de una sola línea y sin datos («agrega un botón de exportar»): «Qué pasa hoy» describe lo que se sabe y dice *Pendiente: [qué falta]*; no inventa casos ni cifras.
+Con un pedido de una sola línea y sin datos («agrega un botón de exportar»): «Qué pasa hoy» describe lo que se sabe y dice *Pendiente: [qué falta]*; no inventa casos ni cifras. El preview se muestra igual, con cada *Pendiente* también en «Información faltante»: en este caso la lista de comprobación se cumple con *Pendiente*, nunca con texto inventado.
