@@ -5,9 +5,7 @@
 | Versión | Creado por | Aprobado por | Fecha |
 |---|---|---|---|
 | v1.0 | Responsable Metodología | Responsable Metodología | 15/10/2026 |
-| v1.1 | Responsable Metodología | Pendiente | Pendiente |
-
-> **ESTADO DEL DOCUMENTO:** v1.1 en revisión (10/12/2026). Agrega dos reglas en el Paso 3 (POL-515): cómo se nombra un servicio de varias palabras y que ninguna palabra del servicio puede ser `produccion`, `prueba` ni `demo`. También ajusta la regla de slugs (sección 4): el slug de un aplicativo puede ser la sigla con la que el equipo lo llama (`wms`) y solo el de un cliente nunca es sigla. La v1.0 aprobada el 15/10/2026 sigue siendo la vigente hasta que esta versión se apruebe. La segunda regla es una propuesta del asistente que el Responsable Metodología todavía no aprueba y está marcada «(propuesta pendiente de aprobación)» en el Paso 3; al aprobar, se borra esa marca junto con este aviso.
+| v1.1 | Responsable Metodología | Responsable Metodología | 10/12/2026 |
 
 ## Glosario
 
@@ -49,7 +47,7 @@ Lo aplica quien crea la credencial. Si la crea una IA, la skill `nomenclatura-cr
 - **Prueba o demo:** el rol se escribe tal como existe en el aplicativo, sin abreviar. Si hay varios del mismo rol, se numeran desde el segundo: `operador`, `operador2`, `operador3`. El cliente se omite si el aplicativo tiene un solo cliente (`prueba.operador@nara.com`) o si la cuenta vive en un entorno de prueba, porque ahí no hay cliente real que nombrar.
 - **Key, token, n8n o cuenta de servicio — cómo se lee el nombre:** la primera palabra es el aplicativo; las dos últimas son el ambiente y el cliente, en ese orden; todo lo que queda en medio es el servicio.
 - **Aplicativo:** va pegado, sin guion interno (`mateosupport`, `mateopedido`).
-- **Servicio:** es la herramienta a la que se conecta (`postgres`, `supabase`, `openai`, `whatsapp`) o el tipo de acceso dentro de ella. Puede tener una o varias palabras; si tiene varias, se separan con `-` (`supabase-service-role`). Dentro del servicio, solo `apikey` va pegado (`apikey-interna`, no `api-key-interna`). Ninguna palabra del servicio puede ser `produccion`, `prueba` ni `demo`, para que los dos últimos segmentos nunca se confundan con parte del servicio (propuesta pendiente de aprobación).
+- **Servicio:** es la herramienta a la que se conecta (`postgres`, `supabase`, `openai`, `whatsapp`) o el tipo de acceso dentro de ella. Puede tener una o varias palabras; si tiene varias, se separan con `-` (`supabase-service-role`). Dentro del servicio, solo `apikey` va pegado (`apikey-interna`, no `api-key-interna`). Ninguna palabra del servicio puede ser `produccion`, `prueba` ni `demo`, para que los dos últimos segmentos nunca se confundan con parte del servicio.
 - **Ambiente:** va siempre y en palabra completa.
 - **Cliente:** va siempre; si el aplicativo es propio, se pone `polaria`, y si todo el entorno es de prueba, se pone `prueba` (`wms-supabase-prueba-prueba`: aplicativo `wms`, servicio `supabase`, ambiente `prueba`, cliente `prueba`).
 - **Ejemplos con servicio de varias palabras:** `wms-supabase-service-role-produccion-polaria` (aplicativo `wms`, servicio `supabase-service-role`, ambiente `produccion`, cliente `polaria`) y `wms-apikey-interna-produccion-polaria` (servicio `apikey-interna`).
