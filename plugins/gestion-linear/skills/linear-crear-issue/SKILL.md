@@ -1,6 +1,6 @@
 ---
 name: linear-crear-issue
-description: "Crea issues en Linear con estructura 5W2H + estimación autónoma para cualquier proyecto de un equipo — trae los IDs (team, labels, estados) del equipo POLARIA como ejemplo/default en su sección \"Configuración rápida\", fáciles de reemplazar para adaptarla a otro equipo o workspace de Linear. Pregunta en qué proyecto trabajar y a quién asignar (en vez de asumir siempre el mismo proyecto activo y su lead) — todo lo demás (estimación, estructura 5W2H con sección de Especificación técnica verificable, preview antes de crear) funciona igual. Actívala cuando el usuario diga frases como \"crea un issue\", \"registra un requerimiento\", \"abre un ticket\", \"crea un bug\", \"reporta un problema en Linear\", \"agrega un feature\", o cualquier variación que implique crear un issue en Linear. Actívala también para agregar la Especificación técnica a un issue que ya existe, solo cuando el usuario lo pide explícitamente: \"agrega la sección de specs a POL-X\", \"agrégale la especificación técnica a POL-X\", \"ponle criterios de aceptación a POL-X\"."
+description: "Crea issues en Linear con estructura 5W2H, descripción y justificación detalladas y sin estimación (la coloca quien tome el ticket) para cualquier proyecto de un equipo — trae los IDs (team, labels, estados) del equipo POLARIA como ejemplo/default en su sección \"Configuración rápida\", fáciles de reemplazar para adaptarla a otro equipo o workspace de Linear. Pregunta en qué proyecto trabajar y a quién asignar (en vez de asumir siempre el mismo proyecto activo y su lead) — todo lo demás (estructura 5W2H con sección de Especificación técnica verificable, preview antes de crear) funciona igual. Actívala cuando el usuario diga frases como \"crea un issue\", \"registra un requerimiento\", \"abre un ticket\", \"crea un bug\", \"reporta un problema en Linear\", \"agrega un feature\", o cualquier variación que implique crear un issue en Linear. Actívala también para agregar la Especificación técnica a un issue que ya existe, solo cuando el usuario lo pide explícitamente: \"agrega la sección de specs a POL-X\", \"agrégale la especificación técnica a POL-X\", \"ponle criterios de aceptación a POL-X\"."
 compatibility: "Requiere MCP de Linear conectado. Los nombres de herramienta varían por cliente — ver tabla de mapeo abajo."
 ---
 
@@ -25,7 +25,7 @@ Una vez cacheados en la sección "Configuración de Linear" de `<NOMBRE>_DOC.md`
 
 ## Propósito
 
-Crear issues en Linear con estructura 5W2H completa **más una estimación de esfuerzo**, extrayendo el contexto disponible del proyecto sobre el que se está trabajando. El usuario no describe el problema desde cero ni responde preguntas de estimación — tú tienes el contexto. Solo confirma antes de crear.
+Crear issues en Linear con estructura 5W2H completa, extrayendo el contexto disponible del proyecto sobre el que se está trabajando. El usuario no describe el problema desde cero — tú tienes el contexto. Solo confirma antes de crear. Los issues se crean sin estimación: la coloca quien empiece a trabajar en el ticket.
 
 A diferencia de la versión original (atada siempre a "Mateo Support"), esta skill **pregunta el proyecto destino** si no es evidente por el contexto de la conversación — nunca lo asume salvo que haya un único proyecto obvio en el repo/sesión actual.
 
@@ -72,7 +72,7 @@ Con el contexto recuperado, construye internamente:
 - **Prioridad:** Urgent / High / Medium / Low — inferida del contexto, usando el árbol de decisión de Metodología de Trabajo v1.2 si está disponible.
 - **Descripción 5W2H:** ver estructura obligatoria abajo.
 - **Especificación técnica:** DEBES abrir `references/especificacion-tecnica.md` y aplicarlo tal cual — decide la versión (completa / mínima / no aplica), llena la plantilla con sus reglas y pasa su validación antes del preview.
-- **Estimación:** motor de estimación (más abajo). No preguntes nada al usuario para estimar.
+- **Descripción y Justificación:** DEBES abrir `references/redaccion-descripcion.md`, redactarlas con sus reglas y pasar su lista de comprobación (sección 3) antes del preview.
 
 No preguntes nada de esto todavía. Construye primero.
 
@@ -99,11 +99,18 @@ DESCRIPCIÓN (Markdown — así queda en el campo description de Linear)
 
 ## 📋 Descripción (What)
 
-[Párrafo técnico del requerimiento]
+**Qué pasa hoy:** [situación actual con casos reales: identificadores, rutas y textos exactos]
+
+**Por qué pasa:** [causa; di si está verificada o es una hipótesis]
+
+**Qué debe pasar:** [resultado esperado, observable]
+
+**Dónde aplica:** [repo, módulo o pantalla, y qué queda fuera]
 
 ## 💡 Justificación de Negocio (Why)
 
-[Impacto real a nivel de negocio]
+- [consecuencia concreta para la operación: quién, qué pasa y cuándo]
+- [si hay datos: cifra con su periodo, su fuente y lo que no demuestra; si no, *Pendiente: qué dato falta*]
 
 ## 🎯 Caso de Uso
 
@@ -129,26 +136,7 @@ DESCRIPCIÓN (Markdown — así queda en el campo description de Linear)
 
 [Plantilla completa o mínima de references/especificacion-tecnica.md, ya validada — se omite solo en Question]
 
----
-
-## ⏱️ Estimación
-
-| Concepto | Valor |
-|---|---|
-| Tiempo estimado | [Xh o rango Xh–Yh] |
-| Talla | [XS / S / M / L / XL / XXL] → [N] pts |
-| Confianza | [alta / media / baja] |
-
-**Desglose**
-- Implementación (IA): [Xh]
-- Investigación: [Xh o "no aplica"]
-- Pruebas/validación: [Xh]
-- Margen por riesgo: [Xh]
-
-**Razones:** [por qué esa talla]
-**Riesgos:** [dependencias externas, incertidumbre, o "ninguno relevante"] · **Recomendación:** [dividir issue: sí/no — motivo si aplica]
-
-[Información faltante: solo si aplica — incluye cada _Pendiente_ de la Especificación técnica]
+[Información faltante: solo si aplica — incluye cada _Pendiente_ de la Descripción, de la Justificación y de la Especificación técnica]
 ─────────────────────────────────────
 
 ¿Confirmas? (sí / ajusta X cosa)
@@ -162,18 +150,7 @@ DESCRIPCIÓN (Markdown — así queda en el campo description de Linear)
 
 Con confirmación recibida, crea el issue con los parámetros correctos, incluyendo `assignee` según lo resuelto en el Paso 1 (omitir si no hay lead — nunca usar "me" como comodín).
 
-La estimación se registra en **dos lugares**: (1) dentro de la descripción como sección `## ⏱️ Estimación`, y (2) en el campo nativo `estimate` con los puntos correspondientes.
-
-**Mapeo talla → puntos (escala T-shirt del equipo POLARIA):**
-
-| Talla | Puntos (`estimate`) |
-|---|---|
-| XS | 1 |
-| S | 2 |
-| M | 3 |
-| L | 5 |
-| XL | 8 |
-| XXL | 8 (máximo de la escala; siempre recomendar dividir) |
+El issue se crea **sin estimación**: ni la sección `## ⏱️ Estimación` en la descripción ni el campo nativo `estimate`. La estimación la coloca quien empiece a trabajar en el ticket.
 
 **Mapeo de labels de tipo:** UUIDs en la tabla de "Configuración rápida" al inicio de este documento (`personalization` es una categoría ortogonal al Tipo — marca trabajo planeado fuera de los proyectos principales, se combina libremente con cualquier label de Tipo, nunca cuenta como segundo Tipo; `Question` queda fuera de alcance del flujo estándar hasta que se defina).
 
@@ -186,7 +163,6 @@ Después de crear, confirmar con:
 ✅ Issue creado: [IDENTIFIER] — [título]
 🔗 [url del issue]
 👤 Asignado a: [nombre] (o "Sin asignar — el proyecto no tiene lead")
-⏱️ [talla] ([N] pts) · [tiempo estimado] · confianza [nivel]
 ```
 
 ---
@@ -199,7 +175,7 @@ Después de crear, confirmar con:
 2. Si la descripción ya tiene `## 📐 Especificación técnica`, dilo y pregunta si quiere reemplazarla — no la dupliques.
 3. Construye la sección aplicando `references/especificacion-tecnica.md` tal cual (versión, plantilla, reglas y validación), con el contexto del issue, sus comentarios, la conversación y la documentación del repo.
 4. Muestra un preview SOLO de la sección (más la línea `Especificación: [completa / mínima] — [motivo]` y la "Información faltante" si hay `_Pendiente_`) y pide confirmación.
-5. Con confirmación: `save_issue` con la descripción original **intacta** más la sección insertada justo antes del `---` que precede a `## ⏱️ Estimación`; si el issue no tiene esa sección, al final de la descripción. NUNCA reescribas ni reformatees el resto de la descripción.
+5. Con confirmación: `save_issue` con la descripción original **intacta** más la sección insertada al final de la descripción (si el issue antiguo trae una sección `## ⏱️ Estimación`, insértala justo antes del `---` que la precede y no la toques). NUNCA reescribas ni reformatees el resto de la descripción.
 6. `save_comment` en el issue: `Se agregó la sección 📐 Especificación técnica ([completa / mínima]).`
 7. Confirma: `✅ Especificación agregada a POL-X — [N] criterios de aceptación`.
 
@@ -207,65 +183,18 @@ Después de crear, confirmar con:
 
 ## Estructura 5W2H — guía de redacción
 
-Igual que la versión original: markdown real, headers `##` con emoji fijo, blockquote de metadatos al inicio, tabla de estimación al final. No cambies los emojis ni el orden entre issues.
+Markdown real, headers `##` con emoji fijo y blockquote de metadatos al inicio. No cambies los emojis ni el orden entre issues.
 
 ### `> Stakeholder` (Who)
 Por defecto, el operador identificado en "Primer uso" (o ya conocido de esta sesión) — quien está reportando el issue. Solo usa otro nombre si el usuario indica explícitamente que reporta en nombre de un tercero. Nunca "Equipo Polaria" genérico si hay una persona concreta.
 
-### `## 📋 Descripción (What)` — párrafo técnico, sin jerga de usuario final.
-### `## 💡 Justificación de Negocio (Why)` — impacto real, cuantificado si hay datos.
+### `## 📋 Descripción (What)` — cuatro partes obligatorias: qué pasa hoy, por qué pasa, qué debe pasar y dónde aplica. Reglas y ejemplo en `references/redaccion-descripcion.md`.
+### `## 💡 Justificación de Negocio (Why)` — consecuencias concretas para la operación y, si hay datos, cifra con su periodo y lo que no demuestra. Reglas en `references/redaccion-descripcion.md`.
 ### `## 🎯 Caso de Uso` (Where/When) — Actor Principal / Ubicación / Frecuencia, en negrita.
 ### `## 🔧 Flujo Principal (How)` — lista numerada, nunca checklist.
 ### `## ⚠️ Flujos Alternativos / Reglas de Negocio` — casos borde, excepciones conocidas.
 ### `## 🚧 Restricciones` — dependencias bloqueantes, limitaciones, fechas.
 ### `## 📐 Especificación técnica` — requisitos, criterios de aceptación verificables y fuera de alcance; plantilla y reglas en `references/especificacion-tecnica.md`.
-
-Después de la Especificación técnica (o de Restricciones, en un `Question`) va un `---` separando el cuerpo de la estimación.
-
----
-
-## Motor de estimación (autónomo, asistido por IA)
-
-### Contexto base — SIEMPRE se desarrolla con IA como par de implementación
-- La **implementación de código** se comprime fuerte.
-- Lo que **no se comprime**: dirigir/revisar el output de la IA, decisiones de diseño, pruebas manuales, validación con datos reales, despliegue, coordinación con terceros.
-- **Investigación** de conocimiento técnico general se acelera; la que depende de contexto de negocio, accesos o sistemas externos no se comprime.
-- **Esperas externas** se cuentan aparte y nunca se comprimen.
-
-### Estima sin preguntar
-Infiere cada factor desde la documentación y el historial disponibles del proyecto:
-- **Experiencia/similitud:** ¿ya se hizo algo parecido en este proyecto?
-- **Claridad de la solución:** ¿ya está indicado el camino, o hay que descubrirlo?
-- **Investigación:** ¿toca tecnología/integración nueva para el proyecto?
-- **Complejidad:** ¿cuántas capas toca? ¿riesgo de romper algo cercano? La cantidad de criterios de aceptación y de componentes afectados de la Especificación técnica entra aquí: más criterios y más componentes = más complejidad.
-- **Dependencias:** ¿accesos, credenciales, validación de terceros?
-- **Validación:** ¿pruebas manuales relevantes?
-
-Si un factor no puede inferirse, usa un rango, baja la confianza, y anótalo en "Información faltante" — no inventes certeza. Solo pregunta si falta algo crítico que impida estimar.
-
-### Cálculo
-```
-Tiempo = implementación (con IA) + investigación (si aplica) + pruebas/validación + margen por riesgo
-```
-
-### Escala (mínimo estimable: 1 hora)
-
-| Talla | Rango | Puntos | Nota |
-|---|---|---|---|
-| XS | 1–2 h | 1 | |
-| S | >2–4 h | 2 | |
-| M | >4–8 h | 3 | |
-| L | >8–16 h | 5 | |
-| XL | >16–24 h | 8 | Recomendar dividir |
-| XXL | >24 h | 8 | Dividir obligatorio |
-
-**Verificación obligatoria antes de mostrar el preview:** la talla se deriva del rango de horas ya calculado, buscándolo en esta tabla — nunca al revés (nunca elegir la talla primero por sensación de tamaño y luego justificarla con un rango). Si el rango cruza dos filas, usa la fila de la cifra más alta. Antes de escribir la sección de estimación del preview, relee el rango contra esta tabla una vez más y confirma que la talla coincide exactamente.
-
-### Confianza
-Alta = precedente claro + solución definida. Media = parcialmente parecido o con punto abierto. Baja = nuevo/incierto/con dependencias externas → usa rango. Cada `_Pendiente_` de la Especificación técnica baja la confianza un nivel (nunca por debajo de Baja).
-
-### Regla para dividir
-Sugiere dividir si: la estimación cae en ≥XL, mezcla varias tareas distintas, combina investigación + implementación grande + validación amplia, depende de múltiples cambios en distintas capas, o no se puede explicar como una sola entrega verificable.
 
 ---
 
@@ -287,10 +216,10 @@ Sugiere dividir si: la estimación cae en ≥XL, mezcla varias tareas distintas,
 - **Siempre preguntar (o inferir y confirmar en una línea) el proyecto destino** — nunca asumir en silencio.
 - **El repo sale del proyecto, nunca de una etiqueta ni de una pregunta:** se lee de la línea `Repo:` de la descripción del proyecto. Un issue que toca dos repos se divide en un issue por repo.
 - **Nunca preguntar quién debe quedar asignado** salvo que el proyecto no tenga lead — por defecto, el lead resuelto vía `get_project`.
-- **Nunca preguntar datos de estimación** — infiérelos del contexto; pregunta solo si falta algo crítico.
 - **Nunca crear** sin mostrar el preview y recibir confirmación.
 - **Un único label de Tipo, salvo la excepción documentada** (Bug que requiere Feature/Improvement genuinos) — dilo explícitamente cuando aplique.
-- **Siempre llenar el campo nativo `estimate`** además de la sección de estimación en la descripción.
+- **NUNCA estimar al crear:** el issue se crea sin la sección `## ⏱️ Estimación` y sin el campo nativo `estimate`. La estimación la coloca quien empiece a trabajar en el ticket.
+- **NUNCA mostrar el preview sin haber pasado la lista de comprobación** de `references/redaccion-descripcion.md` (sección 3) sobre la Descripción y la Justificación.
 - **SIEMPRE incluir la Especificación técnica** (completa o mínima) salvo en `Question`, y NUNCA mostrar el preview sin haber pasado su validación (`references/especificacion-tecnica.md`, sección 4).
 - **NUNCA inventar un valor** de la Especificación técnica — lo que no se sabe va como `_Pendiente_` y en "Información faltante".
 - **NUNCA agregar la Especificación técnica a un issue existente** sin que el usuario lo pida explícitamente para ese issue.

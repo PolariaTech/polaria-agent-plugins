@@ -13,12 +13,12 @@ Caso que la motivó: en POL-332 (Dockerfile del backend) la meta "< 400 MB" no d
   3. Afecta más de un componente (archivo, workflow, servicio).
   4. Es de tipo Bug.
 - **Versión mínima** — si no cumple ninguna: solo Fuente de verdad, el bloque "Para quien implemente", Criterios de aceptación y Fuera de alcance. Ejemplos: cambiar un texto, un ajuste visual puntual, renombrar algo sin contrato.
-- La talla de la estimación NO decide la versión (POL-332 era pequeño y aun así tenía un límite ambiguo).
+- El tamaño del cambio NO decide la versión (POL-332 era pequeño y aun así tenía un límite ambiguo).
 - El preview DEBE decir en una línea qué versión se eligió y por qué, para que el usuario lo corrija antes de crear. Ejemplo: `Especificación: completa (tiene un límite de tamaño de imagen)`.
 
 ## 2. Plantilla (versión completa)
 
-Va **después de `## 🚧 Restricciones` y antes del `---` que separa la estimación**. El orden, los títulos, los emojis y el bloque "Para quien implemente" son fijos y literales.
+Va **después de `## 🚧 Restricciones`, al final del cuerpo del issue**. El orden, los títulos, los emojis y el bloque "Para quien implemente" son fijos y literales.
 
 ```markdown
 ## 📐 Especificación técnica
@@ -51,7 +51,7 @@ La **versión mínima** es la misma plantilla sin las subsecciones Requisitos, C
 
 ## 3. Reglas de llenado
 
-1. **Se construye sin preguntar**, igual que la estimación: desde la conversación, la documentación del repo y los specs existentes. Solo se pregunta si falta algo crítico.
+1. **Se construye sin preguntar**: desde la conversación, la documentación del repo y los specs existentes. Solo se pregunta si falta algo crítico.
 2. **Si existe un spec o ADR en el repo**, se enlaza en "Fuente de verdad" y la sección resume SOLO lo que aplica a este issue — NUNCA lo copia completo.
 3. **NUNCA inventar un valor.** Lo que no se conoce va como `_Pendiente: [qué falta y quién lo define]_` y se lista también en "Información faltante" del preview.
 4. **Formato de cada criterio** (columna "Criterio"), con una regla fija:
