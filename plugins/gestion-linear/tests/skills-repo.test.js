@@ -30,3 +30,24 @@ test('linear-transicionar-estado no recomienda palabras que cierran el issue en 
   const texto = leer('linear-transicionar-estado');
   assert.match(texto, /Nunca `Closes`, `Fixes`, `Resolves` ni `Implements`/);
 });
+
+test('linear-crear-issue crea sin estimación y no trae el motor de estimación', () => {
+  const texto = leer('linear-crear-issue');
+  assert.doesNotMatch(texto, /Motor de estimación/);
+  assert.doesNotMatch(texto, /^## ⏱️ Estimación/m);
+  assert.doesNotMatch(texto, /Mapeo talla/);
+  assert.doesNotMatch(texto, /Siempre llenar el campo nativo/);
+  assert.match(texto, /sin la sección `## ⏱️ Estimación` y sin el campo nativo `estimate`/);
+});
+
+test('linear-crear-issue exige la redacción detallada y su lista de comprobación', () => {
+  const texto = leer('linear-crear-issue');
+  assert.match(texto, /references\/redaccion-descripcion\.md/);
+  assert.match(texto, /\*\*Qué pasa hoy:\*\*/);
+  assert.match(texto, /\*\*Dónde aplica:\*\*/);
+  const rutaReferencia = path.join(SKILLS, 'linear-crear-issue', 'references', 'redaccion-descripcion.md');
+  const textoReferencia = fs.readFileSync(rutaReferencia, 'utf8');
+  assert.match(textoReferencia, /## 3\. Lista de comprobación/);
+  const rutaEspecificacion = path.join(SKILLS, 'linear-crear-issue', 'references', 'especificacion-tecnica.md');
+  assert.doesNotMatch(fs.readFileSync(rutaEspecificacion, 'utf8'), /talla de la estimación/);
+});

@@ -2,6 +2,18 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones según [SemVer](https://semver.org/lang/es/). Las versiones anteriores a 1.2.0 están descritas en los commits del repo (`git log -- plugins/gestion-linear`).
 
+## [1.5.0] — 2026-12-10
+
+### Cambiado
+- `linear-crear-issue`: la Descripción y la Justificación de Negocio se redactan con estructura obligatoria (qué pasa hoy con casos reales, por qué pasa y si la causa está verificada, qué debe pasar y dónde aplica; consecuencias concretas y cifras con su periodo) y pasan una lista de comprobación antes del preview. Lo que no se conoce se marca *Pendiente*, sin texto de relleno.
+- `references/especificacion-tecnica.md`: se quitaron tres referencias a la estimación.
+
+### Eliminado
+- `linear-crear-issue`: la sección `## ⏱️ Estimación`, el motor de estimación, la tabla talla → puntos y el campo nativo `estimate` al crear. La estimación la coloca quien empiece a trabajar en el ticket. Los issues ya creados no se reescriben.
+
+### Agregado
+- `linear-crear-issue/references/redaccion-descripcion.md`: reglas de redacción de la Descripción y la Justificación, lista de comprobación y ejemplo bueno y malo.
+
 ## [1.4.0] — 2026-11-09
 
 ### Cambiado
