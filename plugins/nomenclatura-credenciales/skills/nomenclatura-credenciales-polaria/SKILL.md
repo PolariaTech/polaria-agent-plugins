@@ -5,7 +5,7 @@ description: 'Pone nombre a cualquier credencial nueva de un aplicativo de Polar
 
 # Nomenclatura de credenciales — Polaria
 
-Fuente de verdad: el protocolo `PROTOCOLO_NOMENCLATURA_CREDENCIALES_v1.0.md` (en el plugin: `references/PROTOCOLO_NOMENCLATURA_CREDENCIALES_v1.0.md`; en el repo de metodología: la carpeta superior a `skill/`). Esta skill no copia sus tablas: las aplica tal cual. Si el documento y esta skill difieren, manda el documento.
+Fuente de verdad: el protocolo `PROTOCOLO_NOMENCLATURA_CREDENCIALES_v1.1.md` (en el plugin: `references/PROTOCOLO_NOMENCLATURA_CREDENCIALES_v1.1.md`; en el repo de metodología: la carpeta superior a `skill/`). Esta skill no copia sus tablas: las aplica tal cual. Si el documento y esta skill difieren, manda el documento.
 
 ## Paso 1 — Identificar el tipo
 
@@ -19,7 +19,9 @@ Si el nombre lleva aplicativo o cliente, pide al usuario que confirme el slug de
 
 Aplica el formato del Paso 1 y las reglas por segmento del Paso 3 del protocolo. Muestra al usuario el nombre propuesto y en una línea qué significa cada segmento antes de crear nada.
 
-- Si la plataforma no acepta guiones (variables de entorno de Vercel o Railway), aplica la excepción de la sección 5: mayúsculas y guion bajo.
+- Si el servicio tiene varias palabras (por ejemplo `supabase service role` o `apikey interna`), sepáralas con `-` (`supabase-service-role`). Solo el slug del aplicativo y la palabra `apikey` van pegados. Ninguna palabra del servicio puede ser `produccion`, `prueba` ni `demo`.
+- Para armar o leer el nombre: la primera palabra es el aplicativo, las dos últimas son el ambiente y el cliente, y lo que queda en medio es el servicio. Ejemplo: `wms-supabase-service-role-produccion-polaria` es aplicativo `wms`, servicio `supabase-service-role`, ambiente `produccion` y cliente `polaria`.
+- Si la plataforma no acepta guiones (variables de entorno de Vercel o Railway), aplica la excepción de la sección 5: mayúsculas y guion bajo, y todos los `-` pasan a `_` (`WMS_SUPABASE_SERVICE_ROLE_PRODUCCION_POLARIA`; `apikey` sigue pegado: `WMS_APIKEY_INTERNA_PRODUCCION_POLARIA`).
 - Si estás renombrando una credencial que ya existe, aplica la Excepción 1 de la sección 5 (credencial con nombre antiguo) y el Rollback del protocolo.
 
 ## Paso 4 — Crear
